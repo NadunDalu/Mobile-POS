@@ -1,0 +1,6 @@
+{
+  "name": "SwiftTill",
+  "description": "Offline-first mobile Point of Sale, inventory, thermal receipt printing, and profit reporting app for small retail businesses.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
