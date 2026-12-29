@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.PointOfSale
@@ -57,6 +59,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.ui.components.ReceiptModalDialog
+import com.example.ui.screens.CategoryManagementScreen
 import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.InventoryScreen
@@ -84,6 +87,7 @@ private object Routes {
     const val POS = "pos"
     const val INVENTORY_BASE = "inventory"
     const val INVENTORY_ROUTE = "inventory?lowStock={lowStock}"
+    const val CATEGORIES = "categories"
     const val HISTORY = "history"
     const val REPORTS = "reports"
     const val SETTINGS = "settings"
@@ -114,6 +118,7 @@ fun SwiftTillRootApp(viewModel: SwiftTillViewModel = viewModel()) {
     val authError by viewModel.authError.collectAsStateWithLifecycle()
     val settings by viewModel.businessSettings.collectAsStateWithLifecycle()
     val products by viewModel.products.collectAsStateWithLifecycle()
+    val categoryEntities by viewModel.categoryEntities.collectAsStateWithLifecycle()
     val lowStockProducts by viewModel.lowStockProducts.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val allBills by viewModel.allBills.collectAsStateWithLifecycle()
@@ -160,11 +165,14 @@ fun SwiftTillRootApp(viewModel: SwiftTillViewModel = viewModel()) {
     val screenTitle = when {
         currentRoute.startsWith(Routes.POS) -> "POS Billing"
         currentRoute.startsWith(Routes.INVENTORY_BASE) -> "Inventory & Stock"
+        currentRoute.startsWith(Routes.CATEGORIES) -> "Category Management"
         currentRoute.startsWith(Routes.HISTORY) -> "Billing History"
         currentRoute.startsWith(Routes.REPORTS) -> "Sales & Profit Reports"
         currentRoute.startsWith(Routes.SETTINGS) -> "Business & Printer Settings"
         else -> settings.shopName
     }
+
+    val isSecondaryScreen = currentRoute.startsWith(Routes.CATEGORIES) || currentRoute.startsWith(Routes.SETTINGS)
 
     fun navigateToTab(route: String) {
         val target = if (route == Routes.INVENTORY_BASE) Routes.inventory(false) else route
@@ -193,7 +201,28 @@ fun SwiftTillRootApp(viewModel: SwiftTillViewModel = viewModel()) {
                                 style = MaterialTheme.typography.titleLarge
                             )
                         },
+                        navigationIcon = {
+                            if (isSecondaryScreen) {
+                                IconButton(
+                                    onClick = { navController.popBackStack() },
+                                    modifier = Modifier.testTag("topbar_back_button")
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = "Back"
+                                    )
+                                }
+                            }
+                        },
                         actions = {
+                            if (currentRoute.startsWith(Routes.INVENTORY_BASE)) {
+                                IconButton(
+                                    onClick = { navController.navigate(Routes.CATEGORIES) },
+                                    modifier = Modifier.testTag("topbar_categories_button")
+                                ) {
+                                    Icon(Icons.Default.Category, contentDescription = "Manage Categories")
+                                }
+                            }
                             if (currentRoute != Routes.SETTINGS) {
                                 IconButton(
                                     onClick = { navController.navigate(Routes.SETTINGS) },
@@ -288,7 +317,10 @@ fun SwiftTillRootApp(viewModel: SwiftTillViewModel = viewModel()) {
                             categories = categories,
                             cartState = cartState,
                             settings = settings,
-                            onAddProduct = viewModel::addToCart,
+                            onAddProduct = { viewModel.addToCart(it) },
+                            onAddServiceJob = viewModel::addServiceToCart,
+                            onUpdateCartLine = viewModel::updateCartLine,
+                            onBarcodeScanned = viewModel::handlePosBarcodeScan,
                             onIncrementItem = viewModel::incrementCartItem,
                             onDecrementItem = viewModel::decrementCartItem,
                             onRemoveItem = viewModel::removeFromCart,
@@ -314,12 +346,29 @@ fun SwiftTillRootApp(viewModel: SwiftTillViewModel = viewModel()) {
                         val lowOnly = entry.arguments?.getBoolean("lowStock") ?: false
                         InventoryScreen(
                             products = products,
+                            categoryEntities = categoryEntities,
                             settings = settings,
                             initialLowStockOnly = lowOnly,
-                            onSaveProduct = { viewModel.saveProduct(it) },
+                            previewNextProductId = viewModel::previewNextProductId,
+                            findProductByBarcode = viewModel::findProductByBarcode,
+                            onRegisterNewProduct = viewModel::registerNewProduct,
+                            onUpdateProduct = viewModel::updateProduct,
                             onDeleteProduct = viewModel::deleteProduct,
                             onRefillStock = viewModel::refillStock,
-                            onLoadStarterCatalog = viewModel::loadStarterCatalog
+                            onLoadStarterCatalog = viewModel::loadStarterCatalog,
+                            onLoadStarterServices = viewModel::loadStarterServices,
+                            onNavigateToCategories = { navController.navigate(Routes.CATEGORIES) },
+                            onNotify = viewModel::emitMessage
+                        )
+                    }
+
+                    composable(Routes.CATEGORIES) {
+                        CategoryManagementScreen(
+                            categories = categoryEntities,
+                            products = products,
+                            onCreateCategory = viewModel::createCategory,
+                            onUpdateCategory = viewModel::updateCategory,
+                            onDeleteCategory = viewModel::deleteCategory
                         )
                     }
 
@@ -335,7 +384,9 @@ fun SwiftTillRootApp(viewModel: SwiftTillViewModel = viewModel()) {
                     composable(Routes.REPORTS) {
                         ReportsScreen(
                             allBills = allBills,
-                            settings = settings
+                            products = products,
+                            settings = settings,
+                            onNotify = viewModel::emitMessage
                         )
                     }
 

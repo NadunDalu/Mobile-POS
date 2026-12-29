@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.example.data.local.BillStatus
 import com.example.data.local.BillWithItems
+import com.example.data.local.ItemType
 import com.example.data.preferences.BusinessSettings
 import com.example.export.ReceiptAndReportExporter
 import com.example.ui.theme.JetBrainsMono
@@ -159,6 +160,13 @@ fun ReceiptModalDialog(
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = FontWeight.SemiBold
                                     )
+                                    if (!item.serviceDetails.isNullOrBlank()) {
+                                        Text(
+                                            text = item.serviceDetails,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.tertiary
+                                        )
+                                    }
                                     val discNote = if (item.itemDiscount > 0.0) {
                                         " (-${Formatters.money(item.itemDiscount, settings.currencySymbol)})"
                                     } else ""
@@ -318,12 +326,22 @@ fun ReceiptModalDialog(
     }
 
     if (showVoidConfirm) {
+        val physicalQty = billWithItems.items
+            .filter { it.itemType != ItemType.SERVICE }
+            .sumOf { it.quantity }
+        val serviceCount = billWithItems.items.count { it.itemType == ItemType.SERVICE }
+        val message = when {
+            serviceCount > 0 && physicalQty > 0 ->
+                "This will cancel the bill and restore $physicalQty physical item(s) back into inventory. Service line(s) do not affect stock."
+            serviceCount > 0 ->
+                "This will cancel the service bill. No physical inventory quantities are affected."
+            else ->
+                "This will cancel the bill and restore all $physicalQty sold item(s) back into your inventory."
+        }
         AlertDialog(
             onDismissRequest = { showVoidConfirm = false },
             title = { Text("Void Bill ${bill.billNumber}?") },
-            text = {
-                Text("This will cancel the bill and restore all ${billWithItems.items.sumOf { it.quantity }} sold item(s) back into your inventory.")
-            },
+            text = { Text(message) },
             confirmButton = {
                 Button(
                     onClick = {

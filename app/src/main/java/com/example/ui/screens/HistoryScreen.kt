@@ -46,8 +46,10 @@ import com.example.data.local.BillStatus
 import com.example.data.local.BillWithItems
 import com.example.data.preferences.BusinessSettings
 import com.example.data.repository.PosRepository
+import com.example.export.ReportDataBuilder
 import com.example.ui.components.EmptyStatePanel
 import com.example.ui.components.ReceiptModalDialog
+import com.example.ui.components.ReportExportChip
 import com.example.ui.theme.JetBrainsMono
 import com.example.ui.theme.StatusDanger
 import com.example.ui.theme.StatusSuccess
@@ -146,6 +148,33 @@ fun HistoryScreen(
                             }
                         )
                     }
+                )
+            }
+            item {
+                ReportExportChip(
+                    reportProvider = {
+                        val (todayStart, todayEnd) = PosRepository.todayBounds()
+                        val (startMs, endMs, label) = when (dateFilter) {
+                            HistoryDateFilter.ALL -> Triple(null, null, "All Transactions")
+                            HistoryDateFilter.TODAY -> Triple(todayStart, todayEnd, "Today's Transactions")
+                            HistoryDateFilter.SPECIFIC_DATE -> {
+                                val s = selectedDateStartMs
+                                if (s != null) Triple(s, s + 86_399_999L, "Transactions on ${Formatters.shortDate(s)}")
+                                else Triple(null, null, "Filtered Transactions")
+                            }
+                        }
+                        val fullLabel = if (query.isNotBlank()) "$label • Search: \"${query.trim()}\"" else label
+                        ReportDataBuilder.buildTransactionsReport(
+                            bills = filteredBills,
+                            filterLabel = fullLabel,
+                            startMs = startMs,
+                            endMs = endMs,
+                            settings = settings
+                        )
+                    },
+                    settings = settings,
+                    label = "Export",
+                    testTag = "history_export_report_chip"
                 )
             }
         }

@@ -66,6 +66,14 @@ object EscPosBuilder {
             val qtyStr = item.quantity.toString().padStart(4)
             val totalStr = Formatters.decimal(item.lineTotal).padStart(10)
             writeLine(name.padEnd(itemColWidth) + qtyStr + totalStr)
+            if (!item.serviceDetails.isNullOrBlank()) {
+                val cleanDetails = item.serviceDetails
+                    .replace("•", "|")
+                    .replace("–", "-")
+                    .replace("—", "-")
+                    .take(cols - 2)
+                writeLine("  $cleanDetails")
+            }
             val unitText = "  @ ${Formatters.decimal(item.unitSellingPrice)}" +
                 if (item.itemDiscount > 0.0) " (-${Formatters.decimal(item.itemDiscount)})" else ""
             writeLine(unitText.take(cols))
