@@ -57,7 +57,10 @@ import androidx.compose.ui.unit.dp
 import com.example.data.preferences.BusinessSettings
 import com.example.printing.BluetoothPrinterManager
 import com.example.printing.BtPrinterDevice
+import com.example.license.LicenceState
+import com.example.ui.components.licenceWarning
 import com.example.ui.theme.JetBrainsMono
+import com.example.util.Formatters
 import com.example.ui.theme.StatusDanger
 import com.example.ui.theme.StatusSuccess
 
@@ -76,7 +79,11 @@ fun SettingsScreen(
     onStartScan: () -> Unit,
     onStopScan: () -> Unit,
     onChangePassword: (current: String, next: String, confirm: String, (Boolean, String) -> Unit) -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    licenceState: LicenceState,
+    isCheckingLicence: Boolean,
+    onCheckLicence: () -> Unit,
+    onOpenBackups: () -> Unit
 ) {
     var shopName by remember(settings.shopName) { mutableStateOf(settings.shopName) }
     var address by remember(settings.address) { mutableStateOf(settings.address) }
@@ -110,6 +117,45 @@ fun SettingsScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        licenceState.currentLicence?.let { licence ->
+            item {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_licence_card")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Licence and backups",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text("${licence.shopName} (${licence.shopId})")
+                        Text("Licence ends ${Formatters.shortDate(licence.expiresAt)}")
+                        licenceWarning(licenceState)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Button(
+                                onClick = onOpenBackups,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.testTag("settings_backups_button")
+                            ) { Text("Backups") }
+                            OutlinedButton(
+                                onClick = onCheckLicence,
+                                enabled = !isCheckingLicence,
+                                shape = RoundedCornerShape(12.dp)
+                            ) { Text(if (isCheckingLicence) "Checking..." else "Check licence") }
+                        }
+                    }
+                }
+            }
+        }
+
         // Business Profile Card
         item {
             Surface(

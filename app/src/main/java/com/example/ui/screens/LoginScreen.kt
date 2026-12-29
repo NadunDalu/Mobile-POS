@@ -263,7 +263,7 @@ fun LoginScreen(
                     }
 
                     Text(
-                        text = "100% offline SQLite storage • Zero recurring fees",
+                        text = "Your sales records are stored on this phone",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.align(Alignment.CenterHorizontally)
