@@ -27,7 +27,8 @@ data class BtPrinterDevice(
 
 class BluetoothPrinterManager(private val context: Context) {
 
-    private val sppUuid: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B343C")
+    // Standard Bluetooth Serial Port Profile (SPP) UUID used by thermal printers
+    private val sppUuid: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
 
     private val bluetoothAdapter: BluetoothAdapter? by lazy {
         val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager

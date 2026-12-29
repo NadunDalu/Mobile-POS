@@ -85,6 +85,7 @@ fun ReportsScreen(
     allBills: List<BillWithItems>,
     products: List<ProductEntity> = emptyList(),
     settings: BusinessSettings,
+    todayStartMs: Long,
     onNotify: (String) -> Unit = {}
 ) {
     var reportType by remember { mutableStateOf(ReportType.SALES_PROFIT) }
@@ -93,10 +94,10 @@ fun ReportsScreen(
     var customEndMs by remember { mutableStateOf(PosRepository.todayBounds().second) }
     var showRangePicker by remember { mutableStateOf(false) }
 
-    val (startMs, endMs, periodLabel) = remember(period, customStartMs, customEndMs) {
+    val (startMs, endMs, periodLabel) = remember(period, customStartMs, customEndMs, todayStartMs) {
         when (period) {
             ReportPeriod.DAILY -> {
-                val (s, e) = PosRepository.todayBounds()
+                val (s, e) = PosRepository.todayBounds(todayStartMs)
                 Triple(s, e, "Daily Report (Today)")
             }
             ReportPeriod.MONTHLY -> {

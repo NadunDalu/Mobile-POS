@@ -10,7 +10,12 @@ import com.example.data.local.PosDao
 import com.example.data.local.ProductEntity
 import com.example.data.local.ServiceCategory
 import com.example.util.ProductIdGenerator
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -31,6 +36,49 @@ data class CartLineDraft(
     val lineCost: Double get() = product.costPrice * quantity
 }
 
+/**
+ * Adds a service job, merging only into a line with the same service, details and current price.
+ * Lines keep their id when edited, so the id alone cannot be used to find a match.
+ */
+fun List<CartLineDraft>.withServiceAdded(
+    service: ProductEntity,
+    quantity: Int,
+    unitPrice: Double,
+    serviceDetails: String?
+): List<CartLineDraft> {
+    val safeQty = quantity.coerceAtLeast(1)
+    val safePrice = unitPrice.coerceAtLeast(0.0)
+    val cleanDetails = serviceDetails?.trim()?.takeIf { it.isNotBlank() }
+    val customPrice = safePrice.takeIf { kotlin.math.abs(it - service.sellingPrice) > 0.0001 }
+
+    val existing = find {
+        it.isService &&
+            it.product.id == service.id &&
+            it.serviceDetails == cleanDetails &&
+            kotlin.math.abs(it.effectiveUnitPrice - safePrice) <= 0.0001
+    }
+    if (existing != null) {
+        return map { line ->
+            if (line.lineId == existing.lineId) {
+                line.copy(product = service, quantity = line.quantity + safeQty, unitPriceOverride = customPrice)
+            } else line
+        }
+    }
+
+    val baseId = "s_${service.id}_${cleanDetails.orEmpty()}_$safePrice"
+    val usedIds = map { it.lineId }.toSet()
+    val lineId = if (baseId !in usedIds) baseId
+    else generateSequence(2) { it + 1 }.map { "${baseId}_$it" }.first { it !in usedIds }
+    return this + CartLineDraft(
+        product = service,
+        quantity = safeQty,
+        itemDiscount = 0.0,
+        lineId = lineId,
+        unitPriceOverride = customPrice,
+        serviceDetails = cleanDetails
+    )
+}
+
 class PosRepository(private val dao: PosDao) {
     val allCategories: Flow<List<CategoryEntity>> = dao.observeAllCategories()
     val allProducts: Flow<List<ProductEntity>> = dao.observeAllProducts()
@@ -38,10 +86,13 @@ class PosRepository(private val dao: PosDao) {
     val lowStockCount: Flow<Int> = dao.observeLowStockCount()
     val allBills: Flow<List<BillWithItems>> = dao.observeAllBillsWithItems()
 
-    fun observeTodayBills(): Flow<List<BillWithItems>> {
-        val (start, end) = todayBounds()
-        return dao.observeBillsInRange(start, end)
-    }
+    /** Bills for the current day, switching to the new day at midnight. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeTodayBills(now: () -> Long = System::currentTimeMillis): Flow<List<BillWithItems>> =
+        observeDayStart(now).flatMapLatest { dayStart ->
+            val (start, end) = todayBounds(dayStart)
+            dao.observeBillsInRange(start, end)
+        }
 
     // Categories CRUD with uniqueness validation
     suspend fun createCategory(name: String, prefix: String): Result<CategoryEntity> {
@@ -404,8 +455,22 @@ class PosRepository(private val dao: PosDao) {
     }
 
     companion object {
-        fun todayBounds(): Pair<Long, Long> {
+        private const val DAY_CHECK_INTERVAL_MS = 30_000L
+
+        /**
+         * Emits the start of the current day, then again whenever the date changes. Polls the wall
+         * clock because a single long delay would drift during device sleep or clock changes.
+         */
+        fun observeDayStart(now: () -> Long = System::currentTimeMillis): Flow<Long> = flow {
+            while (true) {
+                emit(todayBounds(now()).first)
+                delay(DAY_CHECK_INTERVAL_MS)
+            }
+        }.distinctUntilChanged()
+
+        fun todayBounds(nowMs: Long = System.currentTimeMillis()): Pair<Long, Long> {
             val cal = Calendar.getInstance()
+            cal.timeInMillis = nowMs
             cal.set(Calendar.HOUR_OF_DAY, 0)
             cal.set(Calendar.MINUTE, 0)
             cal.set(Calendar.SECOND, 0)

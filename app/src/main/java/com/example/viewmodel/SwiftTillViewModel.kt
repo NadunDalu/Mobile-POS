@@ -16,6 +16,7 @@ import com.example.data.preferences.AuthState
 import com.example.data.preferences.BusinessSettings
 import com.example.data.repository.CartLineDraft
 import com.example.data.repository.PosRepository
+import com.example.data.repository.withServiceAdded
 import com.example.printing.BluetoothPrinterManager
 import com.example.printing.BtPrinterDevice
 import com.example.printing.EscPosBuilder
@@ -102,6 +103,10 @@ class SwiftTillViewModel(application: Application) : AndroidViewModel(applicatio
 
     val allBills: StateFlow<List<BillWithItems>> = repository.allBills
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** Start of the current day; updates when the date changes while the app is open. */
+    val todayStartMs: StateFlow<Long> = PosRepository.observeDayStart()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PosRepository.todayBounds().first)
 
     val todaySummary: StateFlow<TodaySummary> = combine(
         repository.observeTodayBills(),
@@ -316,34 +321,8 @@ class SwiftTillViewModel(application: Application) : AndroidViewModel(applicatio
         unitPrice: Double,
         serviceDetails: String?
     ) {
-        val safeQty = quantity.coerceAtLeast(1)
-        val safePrice = unitPrice.coerceAtLeast(0.0)
-        val cleanDetails = serviceDetails?.trim()?.takeIf { it.isNotBlank() }
-        val customPrice = if (kotlin.math.abs(safePrice - service.sellingPrice) > 0.0001) safePrice else null
-        val mergeKey = "s_${service.id}_${cleanDetails.orEmpty()}_${safePrice}"
-
         _cartState.update { state ->
-            val existing = state.lines.find { it.lineId == mergeKey }
-            if (existing != null) {
-                state.copy(
-                    lines = state.lines.map { line ->
-                        if (line.lineId == mergeKey) {
-                            line.copy(product = service, quantity = line.quantity + safeQty)
-                        } else line
-                    }
-                )
-            } else {
-                state.copy(
-                    lines = state.lines + CartLineDraft(
-                        product = service,
-                        quantity = safeQty,
-                        itemDiscount = 0.0,
-                        lineId = mergeKey,
-                        unitPriceOverride = customPrice,
-                        serviceDetails = cleanDetails
-                    )
-                )
-            }
+            state.copy(lines = state.lines.withServiceAdded(service, quantity, unitPrice, serviceDetails))
         }
     }
 
@@ -519,6 +498,9 @@ class SwiftTillViewModel(application: Application) : AndroidViewModel(applicatio
                 _cartState.value = CartUiState()
                 _completedBillModal.value = createdBill
                 emitMessage("Bill ${createdBill.bill.billNumber} completed.")
+                if (businessSettings.value.printerAddress.isNotBlank()) {
+                    printReceipt(createdBill)
+                }
                 onBillCreated(createdBill)
             }.onFailure { err ->
                 _cartState.update { it.copy(isProcessing = false) }

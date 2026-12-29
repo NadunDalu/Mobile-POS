@@ -64,6 +64,7 @@ private enum class HistoryDateFilter { ALL, TODAY, SPECIFIC_DATE }
 fun HistoryScreen(
     allBills: List<BillWithItems>,
     settings: BusinessSettings,
+    todayStartMs: Long,
     onPrintReceipt: (BillWithItems) -> Unit,
     onVoidBill: (Long) -> Unit
 ) {
@@ -73,8 +74,8 @@ fun HistoryScreen(
     var showDatePicker by remember { mutableStateOf(false) }
     var selectedBill by remember { mutableStateOf<BillWithItems?>(null) }
 
-    val filteredBills = remember(allBills, query, dateFilter, selectedDateStartMs) {
-        val (todayStart, todayEnd) = PosRepository.todayBounds()
+    val filteredBills = remember(allBills, query, dateFilter, selectedDateStartMs, todayStartMs) {
+        val (todayStart, todayEnd) = PosRepository.todayBounds(todayStartMs)
         allBills.filter { entry ->
             val bill = entry.bill
             val q = query.trim()
@@ -153,7 +154,7 @@ fun HistoryScreen(
             item {
                 ReportExportChip(
                     reportProvider = {
-                        val (todayStart, todayEnd) = PosRepository.todayBounds()
+                        val (todayStart, todayEnd) = PosRepository.todayBounds(todayStartMs)
                         val (startMs, endMs, label) = when (dateFilter) {
                             HistoryDateFilter.ALL -> Triple(null, null, "All Transactions")
                             HistoryDateFilter.TODAY -> Triple(todayStart, todayEnd, "Today's Transactions")

@@ -123,6 +123,7 @@ fun SwiftTillRootApp(viewModel: SwiftTillViewModel = viewModel()) {
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val allBills by viewModel.allBills.collectAsStateWithLifecycle()
     val todaySummary by viewModel.todaySummary.collectAsStateWithLifecycle()
+    val todayStartMs by viewModel.todayStartMs.collectAsStateWithLifecycle()
     val cartState by viewModel.cartState.collectAsStateWithLifecycle()
     val completedBillModal by viewModel.completedBillModal.collectAsStateWithLifecycle()
     val discoveredPrinters by viewModel.discoveredPrinters.collectAsStateWithLifecycle()
@@ -376,6 +377,7 @@ fun SwiftTillRootApp(viewModel: SwiftTillViewModel = viewModel()) {
                         HistoryScreen(
                             allBills = allBills,
                             settings = settings,
+                            todayStartMs = todayStartMs,
                             onPrintReceipt = viewModel::printReceipt,
                             onVoidBill = { billId -> viewModel.voidBill(billId) }
                         )
@@ -386,6 +388,7 @@ fun SwiftTillRootApp(viewModel: SwiftTillViewModel = viewModel()) {
                             allBills = allBills,
                             products = products,
                             settings = settings,
+                            todayStartMs = todayStartMs,
                             onNotify = viewModel::emitMessage
                         )
                     }

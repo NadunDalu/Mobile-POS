@@ -8,9 +8,11 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 private val Context.posDataStore: DataStore<Preferences> by preferencesDataStore(name = "swifttill_prefs")
 
@@ -84,7 +86,7 @@ class AppPreferencesRepository(private val context: Context) {
         if (password.length < 4) {
             return Result.failure(IllegalArgumentException("Password must be at least 4 characters."))
         }
-        val hashed = PasswordHasher.hashPassword(password)
+        val hashed = withContext(Dispatchers.Default) { PasswordHasher.hashPassword(password) }
         context.posDataStore.edit { prefs ->
             prefs[Keys.OWNER_USERNAME] = cleanUser
             prefs[Keys.PASSWORD_SALT] = hashed.saltBase64
@@ -106,7 +108,9 @@ class AppPreferencesRepository(private val context: Context) {
             return Result.failure(IllegalStateException("No account configured yet."))
         }
         val userMatches = storedUser.equals(username.trim(), ignoreCase = true)
-        val passMatches = PasswordHasher.verifyPassword(password, salt, hash)
+        val passMatches = withContext(Dispatchers.Default) {
+            PasswordHasher.verifyPassword(password, salt, hash)
+        }
         return if (userMatches && passMatches) {
             context.posDataStore.edit { it[Keys.IS_LOGGED_IN] = true }
             Result.success(Unit)
@@ -126,10 +130,13 @@ class AppPreferencesRepository(private val context: Context) {
         val prefs = context.posDataStore.data.first()
         val salt = prefs[Keys.PASSWORD_SALT].orEmpty()
         val hash = prefs[Keys.PASSWORD_HASH].orEmpty()
-        if (!PasswordHasher.verifyPassword(currentPassword, salt, hash)) {
+        val currentMatches = withContext(Dispatchers.Default) {
+            PasswordHasher.verifyPassword(currentPassword, salt, hash)
+        }
+        if (!currentMatches) {
             return Result.failure(IllegalArgumentException("Current password is incorrect."))
         }
-        val newHashed = PasswordHasher.hashPassword(newPassword)
+        val newHashed = withContext(Dispatchers.Default) { PasswordHasher.hashPassword(newPassword) }
         context.posDataStore.edit {
             it[Keys.PASSWORD_SALT] = newHashed.saltBase64
             it[Keys.PASSWORD_HASH] = newHashed.hashBase64
