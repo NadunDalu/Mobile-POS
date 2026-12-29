@@ -17,13 +17,16 @@ import com.example.util.ProductIdGenerator
         BillEntity::class,
         BillItemEntity::class
     ],
-    version = 3,
+    version = PosDatabase.VERSION,
     exportSchema = false
 )
 abstract class PosDatabase : RoomDatabase() {
     abstract fun posDao(): PosDao
 
     companion object {
+        const val VERSION = 3
+        const val NAME = "swifttill_pos.db"
+
         @Volatile
         private var INSTANCE: PosDatabase? = null
 
@@ -131,15 +134,17 @@ abstract class PosDatabase : RoomDatabase() {
 
         fun getInstance(context: Context): PosDatabase {
             return INSTANCE ?: synchronized(this) {
-                INSTANCE ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    PosDatabase::class.java,
-                    "swifttill_pos.db"
-                )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
-                    .build()
-                    .also { INSTANCE = it }
+                INSTANCE ?: run {
+                    // Must happen before the database is opened
+                    DatabaseSnapshots.applyPendingRestore(context.applicationContext)
+                    builder(context, NAME).build().also { INSTANCE = it }
+                }
             }
         }
+
+        /** Also used to open a backup copy, so older backups get the same upgrades. */
+        internal fun builder(context: Context, name: String): RoomDatabase.Builder<PosDatabase> =
+            Room.databaseBuilder(context.applicationContext, PosDatabase::class.java, name)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
     }
 }

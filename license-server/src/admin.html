@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SwiftTill licences</title>
+<link rel="icon" href="data:,">
+<style nonce="__NONCE__">
+:root {
+  --ink: #12302b; --muted: #56706a; --field: #edf3f1; --paper: #fff; --line: #cfdcd8;
+  --teal: #0f6b5c; --amber: #a84a06; --red: #b3261e;
+  font: 16px/1.45 Seravek, "Gill Sans Nova", Ubuntu, Calibri, "Segoe UI", sans-serif;
+  color: var(--ink); background: var(--field);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 1.25rem; } h2 { font-size: 1.6rem; line-height: 1.2; } h3 { font-size: 1.05rem; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { border: 1px solid var(--line); background: var(--paper); border-radius: 6px; padding: .5rem .85rem; cursor: pointer; }
+button:hover { border-color: var(--teal); }
+button.primary { background: var(--teal); border-color: var(--teal); color: #fff; }
+button.primary:hover { background: #0b5448; }
+button.danger { color: var(--red); }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 3px solid #4fa896; outline-offset: 2px; }
+input, select, textarea { width: 100%; border: 1px solid #8fa8a1; border-radius: 6px; padding: .5rem .65rem; background: var(--paper); }
+label { display: block; font-weight: 600; }
+label > input, label > select, label > textarea { margin-top: .25rem; font-weight: 400; }
+label small { display: block; font-weight: 400; color: var(--muted); }
+.muted { color: var(--muted); }
+.error { color: var(--red); min-height: 1.45em; }
+
+#signin { max-width: 24rem; margin: 18vh auto 0; padding: 0 1.25rem; }
+#signin form { display: grid; gap: .9rem; margin-top: 1.25rem; }
+
+header { background: var(--ink); color: #fff; display: flex; align-items: center; gap: .75rem; padding: .75rem 1.25rem; }
+header h1 { margin-right: auto; }
+header button:not(.primary) { background: transparent; color: #fff; border-color: #56706a; }
+main { display: grid; grid-template-columns: minmax(20rem, 27rem) 1fr; min-height: calc(100vh - 4rem); }
+#list { background: var(--paper); border-right: 1px solid var(--line); }
+#tools { padding: 1rem 1.25rem; display: grid; gap: .6rem; }
+#summary { font-size: .95rem; }
+#shops { list-style: none; margin: 0; padding: 0; }
+#shops button { width: 100%; text-align: left; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: .8rem 1.25rem; display: grid; grid-template-columns: 1fr auto; gap: .1rem .75rem; }
+#shops button:hover { background: #f6faf8; }
+#shops button[aria-current=true] { background: var(--field); box-shadow: inset 5px 0 var(--teal); }
+#shops strong { overflow-wrap: anywhere; }
+.state { justify-self: end; font-weight: 600; color: var(--teal); }
+.state.soon { color: var(--amber); } .state.off { color: var(--red); }
+.rail { display: block; grid-column: 1 / -1; height: 5px; margin-top: .4rem; background: var(--line); border-radius: 3px; overflow: hidden; }
+.rail i { display: block; height: 100%; width: var(--left, 0%); background: var(--teal); }
+.rail.soon i { background: var(--amber); }
+.empty { padding: 1.25rem; color: var(--muted); }
+
+#detail { padding: 1.75rem 2rem 4rem; max-width: 62rem; min-width: 0; }
+#detail section { margin-top: 2rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1.25rem; margin: 1.25rem 0 0; }
+dt { color: var(--muted); } dd { margin: 0; overflow-wrap: anywhere; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; margin-top: .5rem; }
+th, td { text-align: left; padding: .5rem 1rem .5rem 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { font-weight: 600; color: var(--muted); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+dialog { border: 0; border-radius: 10px; padding: 1.5rem; width: min(34rem, calc(100vw - 2rem)); color: var(--ink); }
+dialog::backdrop { background: rgb(18 48 43 / .55); }
+dialog form { display: grid; gap: .9rem; margin-top: 1rem; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; }
+.code { font-size: 1.35rem; font-weight: 700; letter-spacing: .04em; background: var(--field); padding: .75rem 1rem; border-radius: 6px; overflow-wrap: anywhere; user-select: all; }
+.end { display: flex; justify-content: flex-end; gap: .5rem; }
+#toast { position: fixed; bottom: 1.25rem; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: .7rem 1.1rem; border-radius: 6px; }
+#back { display: none; }
+@media (max-width: 760px) {
+  main { grid-template-columns: 1fr; }
+  #list { border: 0; }
+  main.open #list, main:not(.open) #detail { display: none; }
+  #detail { padding: 1.25rem; }
+  #back { display: inline-block; margin-bottom: 1rem; }
+}
+</style>
+</head>
+<body>
+<div id="signin" hidden>
+  <h1>SwiftTill licences</h1>
+  <form>
+    <label>Admin key <input id="key" type="password" autocomplete="current-password" required></label>
+    <button class="primary">Sign in</button>
+    <p class="error" role="alert"></p>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <h1>SwiftTill licences</h1>
+    <button class="primary" id="add">Add shop</button>
+    <button id="signout">Sign out</button>
+  </header>
+  <main>
+    <div id="list">
+      <div id="tools">
+        <input id="search" type="search" placeholder="Find by shop, owner, phone or ID" aria-label="Find a shop">
+        <select id="filter" aria-label="Show">
+          <option value="all">All shops</option>
+          <option value="active">Active</option>
+          <option value="soon">Expiring within 14 days</option>
+          <option value="expired">Expired</option>
+          <option value="off">Deactivated</option>
+          <option value="backup">No backup for 10 days</option>
+        </select>
+        <p id="summary" class="muted"></p>
+      </div>
+      <ul id="shops"></ul>
+    </div>
+    <div id="detail"><p class="empty">Choose a shop to see its licence, phones and payments.</p></div>
+  </main>
+</div>
+<dialog id="dialog"></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script nonce="__NONCE__">
+const DAY = 86400000;
+const $ = (selector) => document.querySelector(selector);
+let shops = [];
+let selected = null;
+
+/** Builds elements from text only, so shop details can never run as code. */
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(props)) {
+    if (name.startsWith('on')) node.addEventListener(name.slice(2), value);
+    else if (name in node && name !== 'list') node[name] = value;
+    else node.setAttribute(name, value);
+  }
+  node.append(...children.filter((child) => child !== null));
+  return node;
+}
+
+async function api(path, method = 'GET', body) {
+  const response = await fetch('/admin/api' + path, {
+    method,
+    headers: body ? { 'content-type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  }).catch(() => { throw new Error('No connection to the server. Check your internet and try again.'); });
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401 && path !== '/login') showSignIn();
+  if (!response.ok) throw new Error(data.message || 'Something went wrong. Please try again.');
+  return data;
+}
+
+const date = (ms) => ms ? new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : 'Never';
+const dateTime = (ms) => ms ? new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'Never';
+const EVENTS = {
+  shop_created: 'Shop added', details_updated: 'Details changed', licence_activated: 'Licence activated',
+  licence_deactivated: 'Licence deactivated', subscription_renewed: 'Subscription renewed', expiry_changed: 'Expiry date changed',
+  activation_code_replaced: 'Activation code replaced', phone_activated: 'Phone activated',
+  phone_released: 'Phone removed', activation_blocked: 'Activation blocked',
+};
+
+function state(shop) {
+  const days = Math.ceil((shop.expires_at - Date.now()) / DAY);
+  if (shop.status !== 'active') return { key: 'off', css: 'off', rank: 3, text: 'Deactivated', days };
+  if (days <= 0) return { key: 'expired', css: 'off', rank: 0, text: 'Expired', days };
+  if (days <= 14) return { key: 'soon', css: 'soon', rank: 1, text: days === 1 ? '1 day left' : days + ' days left', days };
+  return { key: 'active', css: '', rank: 2, text: 'Active', days };
+}
+const missingBackup = (shop) => shop.status === 'active' && shop.device_count > 0 && Date.now() - (shop.last_backup_at || 0) > 10 * DAY;
+
+function toast(text) {
+  $('#toast').textContent = text;
+  $('#toast').hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { $('#toast').hidden = true; }, 3500);
+}
+
+function rail(shop) {
+  const s = state(shop);
+  const bar = el('i');
+  const total = { trial: 14, yearly: 365 }[shop.plan] || 31;
+  bar.style.setProperty('--left', (s.key === 'off' ? 0 : Math.max(0, Math.min(100, s.days / total * 100))) + '%');
+  return el('span', { className: 'rail ' + s.css, 'aria-hidden': 'true' }, bar);
+}
+
+function renderList() {
+  const query = $('#search').value.trim().toLowerCase();
+  const filter = $('#filter').value;
+  const visible = shops
+    .filter((shop) => {
+      const key = state(shop).key;
+      if (filter === 'active' ? !['active', 'soon'].includes(key) : filter === 'backup' ? !missingBackup(shop) : filter !== 'all' && key !== filter) return false;
+      return [shop.name, shop.owner_name, shop.phone, shop.id].some((value) => value.toLowerCase().includes(query));
+    })
+    .sort((a, b) => state(a).rank - state(b).rank || a.expires_at - b.expires_at);
+  const count = (key) => shops.filter((shop) => state(shop).key === key).length;
+  $('#summary').textContent = shops.length
+    ? `${count('active') + count('soon')} active, ${count('soon')} expiring soon, ${count('expired')} expired, ${count('off')} deactivated`
+    : '';
+  $('#shops').replaceChildren(...visible.map((shop) => {
+    const s = state(shop);
+    return el('li', {}, el('button', { type: 'button', 'aria-current': String(shop.id === selected), onclick: () => openShop(shop.id) },
+      el('strong', {}, shop.name), el('span', { className: 'state ' + s.css }, s.text),
+      el('span', { className: 'muted' }, shop.owner_name || shop.id),
+      el('span', { className: 'muted' }, 'Until ' + date(shop.expires_at)), rail(shop)));
+  }));
+  if (!visible.length) {
+    $('#shops').append(el('li', { className: 'empty' }, shops.length ? 'No shops match. Clear the search or choose All shops.' : 'No shops yet. Use Add shop to create the first account.'));
+  }
+}
+
+async function loadShops() {
+  shops = (await api('/shops')).shops;
+  $('#signin').hidden = true;
+  $('#app').hidden = false;
+  renderList();
+}
+
+async function openShop(id) {
+  selected = id;
+  renderList();
+  try {
+    renderDetail(await api('/shops/' + id));
+    $('main').classList.add('open');
+  } catch (error) { toast(error.message); }
+}
+
+function table(headings, rows, empty) {
+  if (!rows.length) return el('p', { className: 'muted' }, empty);
+  const cls = (i) => headings[i].startsWith('#') ? 'num' : '';
+  return el('div', { className: 'scroll' }, el('table', {},
+    el('thead', {}, el('tr', {}, ...headings.map((h, i) => el('th', { className: cls(i) }, h.replace('#', ''))))),
+    el('tbody', {}, ...rows.map((row) => el('tr', {}, ...row.map((cell, i) => el('td', { className: cls(i) }, cell)))))));
+}
+
+function renderDetail({ shop, devices, payments, events }) {
+  const s = state(shop);
+  const path = '/shops/' + shop.id;
+  const facts = [
+    ['Shop ID', shop.id], ['Owner', shop.owner_name || 'Not given'], ['Phone', shop.phone || 'Not given'],
+    ['Backup Gmail', shop.backup_email], ['Plan', shop.plan[0].toUpperCase() + shop.plan.slice(1)],
+    ['Licence ends', el('span', {}, date(shop.expires_at) + ' ', el('button', { type: 'button', onclick: () => expiryDialog(shop) }, 'Correct date'))],
+    ['Customer since', date(shop.created_at)],
+  ];
+  if (shop.notes) facts.push(['Notes', shop.notes]);
+  const active = shop.status === 'active';
+  $('#detail').replaceChildren(
+    el('button', { id: 'back', type: 'button', onclick: () => $('main').classList.remove('open') }, 'All shops'),
+    el('h2', {}, shop.name),
+    el('p', { className: 'state ' + s.css }, s.text), rail(shop),
+    el('div', { className: 'actions' },
+      el('button', { type: 'button', className: 'primary', onclick: () => renewDialog(shop) }, 'Renew subscription'),
+      el('button', { type: 'button', onclick: () => shopDialog(shop) }, 'Edit details'),
+      el('button', { type: 'button', onclick: () => confirmDialog('Replace activation code?', 'The old code stops working. Phones already activated are not affected.', 'Replace code',
+        async () => codeDialog(await api(path + '/code', 'POST', {}), 'New activation code')) }, 'Replace activation code'),
+      el('button', { type: 'button', className: active ? 'danger' : '', onclick: () => confirmDialog(
+        active ? 'Deactivate this licence?' : 'Activate this licence?',
+        active ? 'The shop cannot make new bills after its phone next connects, or within 14 days if it stays offline. It can still see and export old records.' : 'The shop can make bills again once its phone connects.',
+        active ? 'Deactivate licence' : 'Activate licence',
+        async () => { renderDetail(await api(path + '/status', 'POST', { status: active ? 'suspended' : 'active' })); toast(active ? 'Licence deactivated' : 'Licence activated'); },
+      ) }, active ? 'Deactivate licence' : 'Activate licence')),
+    el('dl', {}, ...facts.flatMap(([name, value]) => [el('dt', {}, name), el('dd', {}, value)])),
+    el('section', {}, el('h3', {}, `Phones (${devices.length} of ${shop.max_devices})`),
+      table(['Phone', 'App', 'Last online', 'Last backup', ''], devices.map((d) => [
+        d.name, d.app_version, dateTime(d.last_seen_at), dateTime(d.last_backup_at),
+        el('button', { type: 'button', className: 'danger', onclick: () => confirmDialog('Remove this phone?',
+          'Use this when the shop changes or loses its phone. The old phone stops billing after it next connects, or within 14 days. You get a new activation code for the new phone.', 'Remove phone',
+          async () => codeDialog(await api(path + '/devices/' + d.id, 'DELETE'), 'Phone removed')) }, 'Remove'),
+      ]), 'No phone activated yet. Send the shop its Shop ID and activation code.')),
+    el('section', {}, el('h3', {}, 'Payments'),
+      table(['Date', 'Months', '#Amount', 'Paid until', 'Note'], payments.map((p) => [date(p.at), String(p.months), p.amount.toLocaleString(undefined, { minimumFractionDigits: 2 }), date(p.expires_at), p.note]), 'No payments recorded.')),
+    el('section', {}, el('h3', {}, 'Activity'),
+      table(['When', 'What happened', 'Details'], events.map((e) => [dateTime(e.at), EVENTS[e.type] || e.type, e.detail]), 'Nothing yet.')));
+}
+
+function openDialog(title, fields, action, submit) {
+  const error = el('p', { className: 'error', role: 'alert' });
+  const button = el('button', { className: 'primary' }, action);
+  const form = el('form', { onsubmit: async (event) => {
+    event.preventDefault();
+    button.disabled = true;
+    error.textContent = '';
+    try {
+      $('#dialog').close();
+      await submit(Object.fromEntries(new FormData(form)));
+      await loadShops();
+    } catch (problem) {
+      error.textContent = problem.message;
+      if (!$('#app').hidden && !$('#dialog').open) $('#dialog').showModal();
+    } finally { button.disabled = false; }
+  } }, ...fields, error, el('div', { className: 'end' }, el('button', { type: 'button', onclick: () => $('#dialog').close() }, 'Cancel'), button));
+  $('#dialog').replaceChildren(el('h2', {}, title), form);
+  $('#dialog').showModal();
+}
+const confirmDialog = (title, text, action, submit) => openDialog(title, [el('p', {}, text)], action, submit);
+
+const field = (label, name, props = {}, hint) => el('label', {}, label, hint ? el('small', {}, hint) : null, el('input', { name, ...props }));
+
+function shopDialog(shop) {
+  const plan = el('select', { name: 'plan' }, ...['trial', 'monthly', 'yearly', 'custom'].map((p) => el('option', { value: p }, p[0].toUpperCase() + p.slice(1))));
+  plan.value = shop ? shop.plan : 'trial';
+  const days = field('First period (days)', 'initialDays', { type: 'number', min: 1, max: 3660, value: 14, required: true });
+  plan.addEventListener('change', () => { days.querySelector('input').value = { trial: 14, monthly: 30, yearly: 365 }[plan.value] || 30; });
+  openDialog(shop ? 'Edit details' : 'Add shop', [
+    field('Shop name', 'name', { required: true, maxLength: 100, value: shop?.name ?? '' }),
+    el('div', { className: 'pair' },
+      field('Owner name', 'ownerName', { maxLength: 100, value: shop?.owner_name ?? '' }),
+      field('Phone', 'phone', { type: 'tel', maxLength: 40, value: shop?.phone ?? '' })),
+    field('Backup Gmail', 'backupEmail', { type: 'email', required: true, value: shop?.backup_email ?? '' }, "Weekly backups go to this Google account's Drive."),
+    el('div', { className: 'pair' }, el('label', {}, 'Plan', plan), field('Phone limit', 'maxDevices', { type: 'number', min: 1, max: 50, required: true, value: shop?.max_devices ?? 1 })),
+    shop ? null : days,
+    el('label', {}, 'Notes', el('textarea', { name: 'notes', rows: 2, maxLength: 1000, value: shop?.notes ?? '' })),
+  ].filter(Boolean), shop ? 'Save details' : 'Add shop', async (data) => {
+    const body = { ...data, maxDevices: Number(data.maxDevices) };
+    if (shop) { renderDetail(await api('/shops/' + shop.id, 'PUT', body)); toast('Details saved'); return; }
+    const created = await api('/shops', 'POST', { ...body, initialDays: Number(data.initialDays) });
+    openShop(created.id);
+    codeDialog(created, 'Shop added');
+  });
+}
+
+function renewDialog(shop) {
+  openDialog('Renew subscription', [
+    el('p', { className: 'muted' }, 'Time is added after ' + date(Math.max(Date.now(), shop.expires_at)) + '.'),
+    el('div', { className: 'pair' },
+      field('Months', 'months', { type: 'number', min: 1, max: 60, required: true, value: shop.plan === 'yearly' ? 12 : 1 }),
+      field('Amount received', 'amount', { type: 'number', min: 0, step: '0.01', required: true })),
+    field('Note', 'note', { maxLength: 200 }, 'For example, cash or a bank reference.'),
+  ], 'Renew subscription', async (data) => {
+    renderDetail(await api('/shops/' + shop.id + '/renew', 'POST', { months: Number(data.months), amount: Number(data.amount), note: data.note }));
+    toast('Subscription renewed');
+  });
+}
+
+function expiryDialog(shop) {
+  const local = new Date(shop.expires_at - new Date(shop.expires_at).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  openDialog('Correct licence end date', [field('Licence ends', 'day', { type: 'date', required: true, value: local })], 'Save date', async ({ day }) => {
+    renderDetail(await api('/shops/' + shop.id + '/expiry', 'POST', { expiresAt: new Date(day + 'T23:59:59').getTime() }));
+    toast('Date saved');
+  });
+}
+
+function codeDialog({ id, activationCode }, title) {
+  const text = `SwiftTill activation\nShop ID: ${id}\nActivation code: ${activationCode}`;
+  $('#dialog').replaceChildren(el('h2', {}, title), el('form', { method: 'dialog' },
+    el('p', {}, 'Send both of these to the shop owner. The code is shown only once.'),
+    el('div', {}, el('p', { className: 'muted' }, 'Shop ID'), el('p', { className: 'code' }, id)),
+    el('div', {}, el('p', { className: 'muted' }, 'Activation code'), el('p', { className: 'code' }, activationCode)),
+    el('div', { className: 'end' },
+      el('button', { type: 'button', onclick: () => navigator.clipboard.writeText(text).then(() => toast('Copied'), () => toast('Could not copy. Select the code and copy it.')) }, 'Copy both'),
+      el('button', { className: 'primary' }, 'Done'))));
+  $('#dialog').showModal();
+  if (selected) api('/shops/' + selected).then(renderDetail, () => {});
+}
+
+function showSignIn() {
+  $('#dialog').close();
+  $('#app').hidden = true;
+  $('#signin').hidden = false;
+  $('#detail').replaceChildren();
+  $('#key').focus();
+}
+
+$('#signin form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const error = $('#signin .error');
+  error.textContent = '';
+  try {
+    await api('/login', 'POST', { key: $('#key').value.trim() });
+    $('#key').value = '';
+    await loadShops();
+  } catch (problem) { error.textContent = problem.message; }
+});
+$('#signout').addEventListener('click', () => api('/logout', 'POST', {}).then(showSignIn, (error) => toast(error.message)));
+$('#add').addEventListener('click', () => shopDialog());
+$('#search').addEventListener('input', renderList);
+$('#filter').addEventListener('change', renderList);
+loadShops().catch((error) => { showSignIn(); if (error.message !== 'Please sign in.') $('#signin .error').textContent = error.message; });
+</script>
+</body>
+</html>

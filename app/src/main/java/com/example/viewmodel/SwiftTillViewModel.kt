@@ -17,9 +17,12 @@ import com.example.data.preferences.BusinessSettings
 import com.example.data.repository.CartLineDraft
 import com.example.data.repository.PosRepository
 import com.example.data.repository.withServiceAdded
+import com.example.license.LicenceRepository
+import com.example.license.LicenceState
 import com.example.printing.BluetoothPrinterManager
 import com.example.printing.BtPrinterDevice
 import com.example.printing.EscPosBuilder
+import com.example.ui.components.licenceWarning
 import com.example.util.ProductIdGenerator
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +37,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+
+data class LicenceRequest(val isBusy: Boolean = false, val error: String? = null)
 
 data class TodaySummary(
     val totalSales: Double = 0.0,
@@ -85,9 +90,16 @@ class SwiftTillViewModel(application: Application) : AndroidViewModel(applicatio
     private val prefsRepo = AppPreferencesRepository(application)
     val printerManager = BluetoothPrinterManager(application)
     private val productSaveMutex = Mutex()
+    private val licences = LicenceRepository.get(application)
 
     val authState: StateFlow<AuthState> = prefsRepo.authStateFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AuthState(isLoading = true))
+
+    val licenceState: StateFlow<LicenceState> = licences.state
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), LicenceState.Loading)
+
+    private val _licenceRequest = MutableStateFlow(LicenceRequest())
+    val licenceRequest: StateFlow<LicenceRequest> = _licenceRequest.asStateFlow()
 
     val businessSettings: StateFlow<BusinessSettings> = prefsRepo.businessSettingsFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), BusinessSettings())
@@ -140,6 +152,31 @@ class SwiftTillViewModel(application: Application) : AndroidViewModel(applicatio
 
     val discoveredPrinters: StateFlow<List<BtPrinterDevice>> = printerManager.discoveredDevices
     val isScanningPrinters: StateFlow<Boolean> = printerManager.isScanning
+
+    init {
+        viewModelScope.launch { licences.refreshIfDue() }
+    }
+
+    // Licence
+    fun activateLicence(shopId: String, code: String, onActivated: () -> Unit = {}) {
+        if (_licenceRequest.value.isBusy) return
+        _licenceRequest.value = LicenceRequest(isBusy = true)
+        viewModelScope.launch {
+            val result = licences.activate(shopId, code)
+            _licenceRequest.value = LicenceRequest(error = result.exceptionOrNull()?.message)
+            if (result.isSuccess) onActivated()
+        }
+    }
+
+    fun checkLicence() {
+        if (_licenceRequest.value.isBusy) return
+        _licenceRequest.value = LicenceRequest(isBusy = true)
+        viewModelScope.launch {
+            val result = licences.refresh()
+            _licenceRequest.value = LicenceRequest()
+            emitMessage(result.exceptionOrNull()?.message ?: licenceWarning(licences.currentState()) ?: "Your licence is active.")
+        }
+    }
 
     // Auth
     fun clearAuthError() {
@@ -487,6 +524,12 @@ class SwiftTillViewModel(application: Application) : AndroidViewModel(applicatio
         }
         _cartState.update { it.copy(isProcessing = true) }
         viewModelScope.launch {
+            val licence = licences.currentState()
+            if (licence !is LicenceState.Active) {
+                _cartState.update { it.copy(isProcessing = false) }
+                emitMessage(licenceWarning(licence) ?: "Activate this phone to make bills.")
+                return@launch
+            }
             val res = repository.completeSale(
                 cartItems = current.lines,
                 cartLevelDiscount = current.computedCartDiscount,

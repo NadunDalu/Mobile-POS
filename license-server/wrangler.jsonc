@@ -1,0 +1,16 @@
+{
+  "name": "swifttill-licenses",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "send_metrics": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "swifttill-licenses",
+      // Replace with the id printed by: npx wrangler d1 create swifttill-licenses
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ]
+  // Secrets (never commit these): ADMIN_KEY, LICENSE_PRIVATE_KEY
+}

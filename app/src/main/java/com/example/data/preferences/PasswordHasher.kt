@@ -20,7 +20,7 @@ object PasswordHasher {
     fun hashPassword(password: String): HashedCredential {
         val salt = ByteArray(SALT_BYTES)
         SecureRandom().nextBytes(salt)
-        val hash = pbkdf2(password.toCharArray(), salt)
+        val hash = pbkdf2(password.toCharArray(), salt, ITERATIONS)
         return HashedCredential(
             saltBase64 = Base64.encodeToString(salt, Base64.NO_WRAP),
             hashBase64 = Base64.encodeToString(hash, Base64.NO_WRAP)
@@ -32,20 +32,20 @@ object PasswordHasher {
         return try {
             val salt = Base64.decode(saltBase64, Base64.NO_WRAP)
             val expected = Base64.decode(expectedHashBase64, Base64.NO_WRAP)
-            val actual = pbkdf2(password.toCharArray(), salt)
+            val actual = pbkdf2(password.toCharArray(), salt, ITERATIONS)
             MessageDigest.isEqual(actual, expected)
         } catch (_: Exception) {
             false
         }
     }
 
-    private fun pbkdf2(chars: CharArray, salt: ByteArray): ByteArray {
-        val spec = PBEKeySpec(chars, salt, ITERATIONS, KEY_LENGTH_BITS)
+    internal fun pbkdf2(chars: CharArray, salt: ByteArray, iterations: Int): ByteArray {
+        val spec = PBEKeySpec(chars, salt, iterations, KEY_LENGTH_BITS)
         return try {
             SecretKeyFactory.getInstance(ALGORITHM).generateSecret(spec).encoded
         } catch (_: NoSuchAlgorithmException) {
             // PBKDF2WithHmacSHA256 is only built in from Android 8.0 (API 26)
-            pbkdf2Fallback(chars, salt, ITERATIONS)
+            pbkdf2Fallback(chars, salt, iterations)
         } finally {
             spec.clearPassword()
         }

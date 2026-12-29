@@ -78,6 +78,28 @@ secrets {
   ignoreList.add("FIREBASE_APPCHECK_DEBUG_TOKEN")
 }
 
+// A release without these values could never be activated by a shop, so stop the build early.
+val licensingConfigured =
+  providers
+    .fileContents(rootProject.layout.projectDirectory.file(".env"))
+    .asText
+    .orElse("")
+    .map { env ->
+      Regex("(?m)^LICENSE_SERVER_URL=https://\\S+").containsMatchIn(env) &&
+        Regex("(?m)^LICENSE_PUBLIC_KEY=\\S{80,}").containsMatchIn(env)
+    }
+
+tasks
+  .matching { it.name == "preReleaseBuild" }
+  .configureEach {
+    val configured = licensingConfigured
+    doFirst {
+      check(configured.get()) {
+        "Set LICENSE_SERVER_URL and LICENSE_PUBLIC_KEY in .env before building a release. See docs/LICENSING_AND_BACKUPS.md."
+      }
+    }
+  }
+
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
 
 // Some unused dependencies are commented out below instead of being removed.
@@ -106,6 +128,7 @@ dependencies {
   implementation(libs.androidx.navigation.compose)
   implementation(libs.androidx.room.ktx)
   implementation(libs.androidx.room.runtime)
+  implementation(libs.androidx.work.runtime.ktx)
   // implementation(libs.coil.compose)
   // implementation(libs.converter.moshi)
   // implementation(libs.firebase.ai)
@@ -118,6 +141,7 @@ dependencies {
   // implementation(libs.firebase.appcheck.debug)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
+  implementation(libs.play.services.auth)
   // implementation(libs.logging.interceptor)
   // implementation(libs.moshi.kotlin)
   // implementation(libs.okhttp)

@@ -66,7 +66,7 @@ fun HistoryScreen(
     settings: BusinessSettings,
     todayStartMs: Long,
     onPrintReceipt: (BillWithItems) -> Unit,
-    onVoidBill: (Long) -> Unit
+    onVoidBill: ((Long) -> Unit)?
 ) {
     var query by remember { mutableStateOf("") }
     var dateFilter by remember { mutableStateOf(HistoryDateFilter.ALL) }
@@ -269,10 +269,10 @@ fun HistoryScreen(
         ReceiptModalDialog(
             billWithItems = latest,
             settings = settings,
-            allowVoid = true,
+            allowVoid = onVoidBill != null,
             onPrintThermal = { onPrintReceipt(latest) },
             onVoidBill = {
-                onVoidBill(latest.bill.id)
+                onVoidBill?.invoke(latest.bill.id)
                 selectedBill = null
             },
             onDismiss = { selectedBill = null }
