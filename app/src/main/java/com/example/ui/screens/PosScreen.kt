@@ -1041,7 +1041,11 @@ private fun CartCheckoutContent(
                     .testTag("complete_bill_button")
             ) {
                 Text(
-                    text = if (cartState.isProcessing) "Processing..." else "Complete Bill & Print",
+                    text = when {
+                        cartState.isProcessing -> "Processing..."
+                        settings.printerAddress.isNotBlank() -> "Complete Bill & Print"
+                        else -> "Complete Bill"
+                    },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )

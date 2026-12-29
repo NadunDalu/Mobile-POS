@@ -2,9 +2,12 @@ package com.example.data.preferences
 
 import android.util.Base64
 import java.security.MessageDigest
+import java.security.NoSuchAlgorithmException
 import java.security.SecureRandom
+import javax.crypto.Mac
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
 
 object PasswordHasher {
     private const val ALGORITHM = "PBKDF2WithHmacSHA256"
@@ -40,8 +43,30 @@ object PasswordHasher {
         val spec = PBEKeySpec(chars, salt, ITERATIONS, KEY_LENGTH_BITS)
         return try {
             SecretKeyFactory.getInstance(ALGORITHM).generateSecret(spec).encoded
+        } catch (_: NoSuchAlgorithmException) {
+            // PBKDF2WithHmacSHA256 is only built in from Android 8.0 (API 26)
+            pbkdf2Fallback(chars, salt, ITERATIONS)
         } finally {
             spec.clearPassword()
         }
+    }
+
+    /**
+     * PBKDF2-HMAC-SHA256 (RFC 8018) for a single 256-bit block. Produces the same output as the
+     * platform implementation, so stored hashes stay valid after an OS upgrade.
+     */
+    internal fun pbkdf2Fallback(chars: CharArray, salt: ByteArray, iterations: Int): ByteArray {
+        val mac = Mac.getInstance("HmacSHA256")
+        mac.init(SecretKeySpec(String(chars).toByteArray(Charsets.UTF_8), "HmacSHA256"))
+        mac.update(salt)
+        var block = mac.doFinal(byteArrayOf(0, 0, 0, 1))
+        val result = block.copyOf()
+        repeat(iterations - 1) {
+            block = mac.doFinal(block)
+            for (i in result.indices) {
+                result[i] = (result[i].toInt() xor block[i].toInt()).toByte()
+            }
+        }
+        return result
     }
 }
